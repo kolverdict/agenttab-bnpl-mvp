@@ -1,0 +1,44 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Build all missing pages: 7 public marketing pages, 4 merchant pages, 3 admin pages. Also build the merchant middleware helper and the webhook system.",
+  "status": "completed",
+  "steps": [
+    "Create src/app/(public)/how-it-works/page.tsx - explains the x402 BNPL flow with numbered steps (agent hits 402, AgentTab evaluates policy/credit, payment executes, settle later). Use the same styling as the landing page sections.",
+    "Create src/app/(public)/for-agents/page.tsx - value prop for AI agent builders: zero-friction payments, configurable policies, full audit trail, SDK integration example.",
+    "Create src/app/(public)/for-merchants/page.tsx - value prop for API providers: instant USDC settlement, no chargebacks, simple integration, x402 standard.",
+    "Create src/app/(public)/for-teams/page.tsx - value prop for businesses: multi-agent management, shared credit lines, approval workflows, unified billing.",
+    "Create src/app/(public)/pricing/page.tsx - dedicated pricing page with the 4 tiers (Free $0, Developer $19/mo, Team $99/mo, Enterprise custom) with feature comparison table.",
+    "Create src/app/(public)/docs/page.tsx - getting started documentation page with SDK installation, basic usage example, API reference links, and code snippets.",
+    "Create src/app/(public)/contact/page.tsx - waitlist/contact form with name, email, company, message fields. Form submits to a simple handler (can store in-memory or just show success).",
+    "Create src/app/(merchant)/merchant/endpoints/new/page.tsx - form to create a new paid endpoint (method, URL, description, price in USDC, network, token, bnplAccepted toggle). Posts to /api/merchant/endpoints.",
+    "Create src/app/(merchant)/merchant/refunds/page.tsx - page showing merchant's refunded transactions with amounts and dates.",
+    "Create src/app/(merchant)/merchant/integration/page.tsx - integration docs page with code examples for Express middleware, curl, and SDK usage.",
+    "Create src/app/(merchant)/merchant/api-keys/page.tsx - API key management page showing webhookUrl, webhookSecret (from Merchant model), with ability to regenerate.",
+    "Create src/app/(admin)/admin/agents/page.tsx - list all agents across all users with freeze/unfreeze capability. Shows agent name, owner, status, daily/monthly limits.",
+    "Create src/app/(admin)/admin/disputes/page.tsx - view and manage disputes (show refunded transactions as disputes for now).",
+    "Create src/app/(admin)/admin/settings/page.tsx - admin system settings page (global credit limits, default policy values, system status toggles).",
+    "Update prisma/schema.prisma to add webhookUrl (String? optional) and webhookSecret (String? optional) fields to the Merchant model.",
+    "Run prisma generate after schema update.",
+    "Create src/lib/webhook-dispatcher.ts - helper that POSTs JSON payloads to merchant webhookUrl with HMAC-SHA256 signature in x-webhook-signature header. Events: payment.received, payment.failed, refund.created. Includes retry logic (fire-and-forget, log errors).",
+    "Create src/lib/merchant-middleware.ts - an Express-style middleware factory function agentTabMerchantMiddleware that takes a config with routes mapping (path -> {price, currency, network, description, bnplAccepted}) and returns a middleware function that checks incoming requests against the routes config and returns 402 with proper headers/body if the route matches and no payment header is present.",
+    "Create tests/webhook-dispatcher.test.ts with tests for webhook signing and dispatch logic.",
+    "Create tests/merchant-middleware.test.ts with tests for the middleware: returns 402 for configured routes, passes through for non-configured routes, passes through when payment header present."
+  ],
+  "acceptance_criteria": [
+    "All 7 public pages exist and render: /how-it-works, /for-agents, /for-merchants, /for-teams, /pricing, /docs, /contact",
+    "All 4 merchant pages exist: /merchant/endpoints/new, /merchant/refunds, /merchant/integration, /merchant/api-keys",
+    "All 3 admin pages exist: /admin/agents, /admin/disputes, /admin/settings",
+    "Prisma schema has webhookUrl and webhookSecret on Merchant model",
+    "src/lib/webhook-dispatcher.ts exports dispatchWebhook function",
+    "src/lib/merchant-middleware.ts exports agentTabMerchantMiddleware function",
+    "All tests pass including new ones",
+    "pnpm build succeeds with no type errors"
+  ],
+  "verification": [
+    "Run: export NVM_DIR=/opt/toolchains/.nvm && source $NVM_DIR/nvm.sh && nvm use 22 && pnpm build",
+    "Run: export NVM_DIR=/opt/toolchains/.nvm && source $NVM_DIR/nvm.sh && nvm use 22 && pnpm test"
+  ],
+  "blocked_reason": null,
+  "findings": "All 21 files created/modified. Build passes cleanly. 69 tests passing (11 new). Used native HTML select elements instead of shadcn Select in some forms for simplicity. Admin settings page uses local Badge component to avoid import issues with the variant prop."
+}

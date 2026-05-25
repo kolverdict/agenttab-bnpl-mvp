@@ -1,0 +1,36 @@
+{
+  "id": "FEAT-001",
+  "type": "chore",
+  "description": "Initialize Next.js project with all dependencies, Prisma schema with all 11 tables, database setup, and project configuration. This establishes the foundation for all subsequent features.",
+  "status": "completed",
+  "steps": [
+    "Create Next.js 14 app with TypeScript, Tailwind CSS, App Router using pnpm create next-app with appropriate flags in /projects/sandbox/bnpl",
+    "Install core dependencies: @prisma/client, @libsql/client, @prisma/adapter-libsql, prisma (dev), bcryptjs, @types/bcryptjs, jose (for JWT), zod, uuid, @types/uuid",
+    "Install UI dependencies: @tanstack/react-query, zustand, recharts, class-variance-authority, clsx, tailwind-merge, lucide-react, @radix-ui/react-slot, @radix-ui/react-dialog, @radix-ui/react-dropdown-menu, @radix-ui/react-tabs, @radix-ui/react-label, @radix-ui/react-select, @radix-ui/react-avatar, @radix-ui/react-badge, @radix-ui/react-separator, @radix-ui/react-toast",
+    "Install dev dependencies: vitest, @vitejs/plugin-react, @testing-library/react, @testing-library/jest-dom, jsdom",
+    "Create prisma/schema.prisma with SQLite provider and all 11 tables: users, agents, agent_policies, merchants, merchant_endpoints, credit_accounts, transactions, ledger_entries, repayments, approvals, audit_logs - with all fields, relations, and indexes as specified in the task",
+    "Create src/lib/prisma.ts - Prisma client singleton for Next.js (using standard SQLite, file:./dev.db)",
+    "Create vitest.config.ts with path aliases matching tsconfig",
+    "Add scripts to package.json: prisma generate, prisma db push, test (vitest), seed",
+    "Create .env file with DATABASE_URL=file:./prisma/dev.db and JWT_SECRET=dev-secret-change-in-production",
+    "Create prisma/seed.ts with demo users (admin@agenttab.io/admin123, alice@example.com/password123, bob@example.com/password123, merchant@weatherapi.com/merchant123), their agents, policies, credit accounts, and merchant with demo endpoint",
+    "Create src/lib/utils.ts with cn() helper for Tailwind class merging",
+    "Run prisma generate and prisma db push to verify schema compiles",
+    "Run pnpm build to verify the base Next.js app compiles"
+  ],
+  "acceptance_criteria": [
+    "pnpm install completes without errors",
+    "prisma generate produces client without errors",
+    "prisma db push creates SQLite database with all 11 tables",
+    "pnpm build completes successfully",
+    "Seed script can be executed with pnpm prisma db seed"
+  ],
+  "verification": [
+    "source /root/.nvm/nvm.sh && pnpm build",
+    "source /root/.nvm/nvm.sh && pnpm prisma generate",
+    "source /root/.nvm/nvm.sh && pnpm prisma db push --force-reset",
+    "source /root/.nvm/nvm.sh && pnpm prisma db seed"
+  ],
+  "blocked_reason": null,
+  "findings": "Used Prisma 5.22.0 instead of latest 7.x because Prisma 7 removed datasource url support in schema files (requires prisma.config.ts migration). pnpm approved-builds needed for prisma, @prisma/client, @prisma/engines, esbuild, sharp, unrs-resolver. Git repo had incomplete .git directory (missing objects), had to reinitialize. The vitest 'run' command exits with code 1 when no test files exist, which is expected."
+}

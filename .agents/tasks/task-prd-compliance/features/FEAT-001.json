@@ -1,0 +1,35 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Build the Agent SDK TypeScript client library at src/sdk/ that wraps HTTP requests, detects 402 responses, communicates with the AgentTab backend, and handles the full payment flow automatically. Also add the audit logging helper, metadata redaction filter, and transaction timeout utility since they are core library code.",
+  "status": "completed",
+  "steps": [
+    "Create src/lib/audit-logger.ts with a createAuditLog helper function that accepts actorType (user|agent|system|admin), actorId, action, entityType, entityId, metadata (optional Record<string,unknown>), ipAddress (optional). It should call prisma.auditLog.create internally.",
+    "Create src/lib/metadata-filter.ts with: (1) a sensitiveKeywords list (bank statement, aadhaar, SSN, social security, credit card, password, secret, private key), (2) a hashUrl function that SHA-256 hashes resource URLs, (3) a stripPii function that redacts email addresses and phone numbers from strings, (4) a sanitizeMetadata function that takes a payment description and metadata object, applies all filters, and returns sanitized versions. Export all functions.",
+    "Create src/lib/transaction-timeout.ts with: (1) a constant MAX_RETRIES = 3, (2) a constant EXPIRY_DURATION_MS = 60 * 60 * 1000 (1 hour), (3) a function checkRetryLimit(idempotencyKey: string) that counts existing transactions with that key and returns {allowed: boolean, count: number}, (4) a function expireStaleTransactions() that finds all transactions with status 'pending' or 'approved' and createdAt older than 1 hour, updates them to 'expired', and returns the count.",
+    "Create the API endpoint src/app/api/admin/cleanup-expired/route.ts that calls expireStaleTransactions() (requires admin role).",
+    "Integrate audit logging into existing mutation endpoints: src/app/api/agents/route.ts (POST - agent_created), src/app/api/agents/[id]/pause/route.ts (agent_paused), src/app/api/agents/[id]/resume/route.ts (agent_resumed), src/app/api/merchant/register/route.ts (merchant_registered), src/app/api/x402/approve-payment/route.ts (transaction_approved), src/app/api/admin/users/[id]/status/route.ts (user_status_changed), src/app/api/admin/users/[id]/credit-limit/route.ts (credit_limit_changed). Import createAuditLog from @/lib/audit-logger and add the call after the mutation succeeds.",
+    "Integrate metadata sanitizer into src/app/api/x402/handle-payment-required/route.ts - before storing the transaction, sanitize the paymentRequirementHash and resourceRequestHash through the metadata filter. Import sanitizeMetadata from @/lib/metadata-filter.",
+    "Create src/sdk/index.ts - the AgentTabClient class with: constructor accepting {apiKey, agentId, baseUrl}, a fetch method that (1) makes the original HTTP request, (2) if response is 402, parses the payment requirement from body/headers, (3) calls POST {baseUrl}/api/x402/handle-payment-required with the payment details, (4) if approved, retries the original request with x-payment header containing the transaction proof, (5) returns the final response. Include error handling, configurable timeout, and retry logic (max 3 retries). Also export types: AgentTabConfig, PaymentRequirement, AgentTabResponse.",
+    "Create src/sdk/types.ts with all exported TypeScript interfaces.",
+    "Create tests/sdk.test.ts with unit tests for the SDK: test constructor validation, test 402 detection logic, test retry limit, test error handling for network failures.",
+    "Create tests/audit-logger.test.ts with tests for the audit logger helper.",
+    "Create tests/metadata-filter.test.ts with tests for PII stripping, URL hashing, keyword blocking.",
+    "Create tests/transaction-timeout.test.ts with tests for retry limit check and expiry logic."
+  ],
+  "acceptance_criteria": [
+    "src/sdk/index.ts exports AgentTabClient class with fetch() method",
+    "src/lib/audit-logger.ts exports createAuditLog function",
+    "src/lib/metadata-filter.ts exports sanitizeMetadata, stripPii, hashUrl functions",
+    "src/lib/transaction-timeout.ts exports expireStaleTransactions and checkRetryLimit",
+    "All existing 22 tests still pass",
+    "New tests for SDK, audit logger, metadata filter, and transaction timeout all pass",
+    "pnpm build succeeds with no type errors"
+  ],
+  "verification": [
+    "Run: export NVM_DIR=/opt/toolchains/.nvm && source $NVM_DIR/nvm.sh && nvm use 22 && pnpm build",
+    "Run: export NVM_DIR=/opt/toolchains/.nvm && source $NVM_DIR/nvm.sh && nvm use 22 && pnpm test"
+  ],
+  "blocked_reason": null,
+  "findings": "Mock isolation in vitest requires creating fresh vi.fn() in each beforeEach rather than using vi.restoreAllMocks() in afterEach, as restoreAllMocks does not clear the mockResolvedValueOnce queue. All 58 tests pass (22 existing + 36 new). Build compiles cleanly with no type errors."
+}

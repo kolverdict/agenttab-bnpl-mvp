@@ -1,0 +1,27 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Create the end-to-end demo script that exercises the full AgentTab flow, and ensure the demo weather endpoint returns proper x402-style headers. Also add webhook dispatch calls to key transaction endpoints.",
+  "status": "completed",
+  "steps": [
+    "Update src/app/api/demo/premium-weather/route.ts to return proper x402 headers: add X-Payment-Required header with JSON-encoded payment requirement, and ensure the 402 response body includes all required fields (price, currency, network, receiver, description, bnplAccepted: true).",
+    "Create scripts/demo.ts - a runnable TypeScript script (via tsx) that demonstrates the full flow: (1) registers a user, (2) creates an agent, (3) agent calls the premium weather API and gets 402, (4) uses the SDK (import from ../src/sdk) to handle the payment via handle-payment-required endpoint, (5) retries with payment proof, (6) shows weather data, (7) displays dashboard state (outstanding balance), (8) triggers a repayment, (9) shows zero/reduced balance. The script should work against a local running instance (http://localhost:3000).",
+    "Integrate webhook dispatch into src/app/api/x402/handle-payment-required/route.ts - after a transaction is approved and created, look up the merchant's webhookUrl and if set, dispatch a 'payment.received' event.",
+    "Integrate webhook dispatch into src/app/api/admin/transactions/[id]/refund/route.ts - after a refund is processed, dispatch a 'refund.created' event to the merchant.",
+    "Create tests/demo-weather.test.ts - test that the premium weather endpoint returns 402 with correct headers when no payment header, and returns weather data when payment header is present."
+  ],
+  "acceptance_criteria": [
+    "Demo weather endpoint returns X-Payment-Required header and proper 402 body",
+    "scripts/demo.ts exists and is syntactically valid TypeScript that demonstrates the full flow",
+    "Webhook dispatch is called in handle-payment-required and refund routes when merchant has webhookUrl",
+    "New tests pass",
+    "All existing tests still pass",
+    "pnpm build succeeds"
+  ],
+  "verification": [
+    "Run: export NVM_DIR=/opt/toolchains/.nvm && source $NVM_DIR/nvm.sh && nvm use 22 && pnpm build",
+    "Run: export NVM_DIR=/opt/toolchains/.nvm && source $NVM_DIR/nvm.sh && nvm use 22 && pnpm test"
+  ],
+  "blocked_reason": null,
+  "findings": "All 72 tests pass (9 test files). Build clean. The merchant fetch in handle-payment-required already selects all fields by default (no explicit select clause), so webhookUrl/webhookSecret are available without needing to add them to a select."
+}

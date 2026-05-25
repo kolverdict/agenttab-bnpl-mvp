@@ -1,0 +1,11 @@
+{
+  "id": "FEAT-004",
+  "title": "Security fixes from code review",
+  "description": "Fix 6 security issues identified in the code review: admin role self-assignment, non-atomic credit mutations, hardcoded JWT secret fallback, user status bypass in credit check, refund without status guard, and approval expiry never enforced.",
+  "status": "completed",
+  "findings": [
+    "All 6 security fixes applied successfully. Build compiles with no errors. All 22 existing tests pass.",
+    "JWT secret fallback kept for dev but throws in production (NODE_ENV=production).",
+    "prisma.$transaction() used for interactive transactions to ensure atomicity of credit mutations."
+  ]
+}

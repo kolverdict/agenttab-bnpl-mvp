@@ -1,0 +1,36 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Core business logic and all API routes - auth utilities, policy engine, credit engine, middleware, all API endpoints, and unit tests.",
+  "status": "completed",
+  "steps": [
+    "Create src/lib/auth.ts with signToken, verifyToken, hashPassword, comparePassword",
+    "Create src/lib/policy-engine.ts with evaluatePolicy function",
+    "Create src/lib/credit-engine.ts with evaluateCreditDecision function",
+    "Create src/lib/middleware.ts with withAuth and withRole functions",
+    "Create all auth API routes",
+    "Create all agent API routes",
+    "Create all x402 BNPL payment routes",
+    "Create all credit routes",
+    "Create all repayment routes",
+    "Create all merchant routes",
+    "Create all admin routes",
+    "Create demo route",
+    "Create unit tests for policy-engine and credit-engine",
+    "Verify build and tests pass"
+  ],
+  "acceptance_criteria": [
+    "All API routes are created and follow Next.js App Router conventions",
+    "Policy engine correctly evaluates all policy checks",
+    "Credit engine correctly evaluates all credit checks",
+    "Auth middleware correctly validates JWT tokens",
+    "Unit tests pass for policy-engine and credit-engine",
+    "pnpm build completes successfully"
+  ],
+  "verification": [
+    "source /root/.nvm/nvm.sh && pnpm test",
+    "source /root/.nvm/nvm.sh && pnpm build"
+  ],
+  "blocked_reason": null,
+  "findings": "All 22 unit tests pass (13 policy-engine, 9 credit-engine). Build compiles successfully with all 38 API routes registered. Used zod v4 syntax which supports .safeParse() same as v3. Next.js 16 uses async params for dynamic route segments (params: Promise<{id: string}>). bcryptjs v3 has same API as v2."
+}

@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  name          String
+  passwordHash  String   @map("password_hash")
+  walletAddress String?  @map("wallet_address")
+  status        String   @default("active") // active, suspended, pending
+  kycStatus     String   @default("pending") @map("kyc_status")
+  userType      String   @default("user") @map("user_type") // user, merchant, admin
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  agents         Agent[]
+  creditAccounts CreditAccount[]
+  transactions   Transaction[]
+  ledgerEntries  LedgerEntry[]
+  repayments     Repayment[]
+  approvals      Approval[]
+  merchants      Merchant[]
+
+  @@map("users")
+}
+
+model Agent {
+  id            String   @id @default(uuid())
+  userId        String   @map("user_id")
+  name          String
+  description   String?
+  status        String   @default("active") // active, paused, frozen
+  walletAddress String?  @map("wallet_address")
+  bnplEnabled   Boolean  @default(true) @map("bnpl_enabled")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id])
+  policy       AgentPolicy?
+  transactions Transaction[]
+  approvals    Approval[]
+
+  @@map("agents")
+}
+
+model AgentPolicy {
+  id                     String   @id @default(uuid())
+  agentId                String   @unique @map("agent_id")
+  dailyLimitUsdc         Float    @default(100) @map("daily_limit_usdc")
+  monthlyLimitUsdc       Float    @default(1000) @map("monthly_limit_usdc")
+  singleTxLimitUsdc      Float    @default(50) @map("single_tx_limit_usdc")
+  humanApprovalAboveUsdc Float    @default(25) @map("human_approval_above_usdc")
+  allowedNetworks        String   @default("[]") @map("allowed_networks") // JSON string array
+  allowedTokens          String   @default("[]") @map("allowed_tokens")
+  allowedCategories      String   @default("[]") @map("allowed_categories")
+  allowedMerchants       String   @default("[]") @map("allowed_merchants")
+  blockedMerchants       String   @default("[]") @map("blocked_merchants")
+  autoPayEnabled         Boolean  @default(true) @map("auto_pay_enabled")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  agent Agent @relation(fields: [agentId], references: [id])
+
+  @@map("agent_policies")
+}
+
+model Merchant {
+  id               String   @id @default(uuid())
+  name             String
+  website          String?
+  ownerUserId      String   @map("owner_user_id")
+  settlementWallet String?  @map("settlement_wallet")
+  status           String   @default("pending") // pending, active, suspended
+  category         String?
+  riskScore        Float    @default(0) @map("risk_score")
+  webhookUrl       String?  @map("webhook_url")
+  webhookSecret    String?  @map("webhook_secret")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  owner        User               @relation(fields: [ownerUserId], references: [id])
+  endpoints    MerchantEndpoint[]
+  transactions Transaction[]
+
+  @@map("merchants")
+}
+
+model MerchantEndpoint {
+  id           String   @id @default(uuid())
+  merchantId   String   @map("merchant_id")
+  method       String   @default("GET")
+  url          String
+  routePattern String?  @map("route_pattern")
+  description  String?
+  priceUsdc    Float    @map("price_usdc")
+  network      String   @default("base")
+  token        String   @default("USDC")
+  bnplAccepted Boolean  @default(true) @map("bnpl_accepted")
+  status       String   @default("active") // active, inactive
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  merchant     Merchant      @relation(fields: [merchantId], references: [id])
+  transactions Transaction[]
+
+  @@map("merchant_endpoints")
+}
+
+model CreditAccount {
+  id                     String   @id @default(uuid())
+  userId                 String   @map("user_id")
+  creditType             String   @default("standard") @map("credit_type")
+  creditLimitUsdc        Float    @default(500) @map("credit_limit_usdc")
+  outstandingBalanceUsdc Float    @default(0) @map("outstanding_balance_usdc")
+  availableCreditUsdc    Float    @default(500) @map("available_credit_usdc")
+  billingCycle           String   @default("monthly") @map("billing_cycle")
+  status                 String   @default("active") // active, frozen, closed
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("credit_accounts")
+}
+
+model Transaction {
+  id                     String   @id @default(uuid())
+  userId                 String   @map("user_id")
+  agentId                String?  @map("agent_id")
+  merchantId             String?  @map("merchant_id")
+  endpointId             String?  @map("endpoint_id")
+  amountUsdc             Float    @map("amount_usdc")
+  currency               String   @default("USDC")
+  network                String   @default("base")
+  destinationWallet      String?  @map("destination_wallet")
+  paymentRequirementHash String?  @map("payment_requirement_hash")
+  resourceRequestHash    String?  @map("resource_request_hash")
+  idempotencyKey         String   @unique @map("idempotency_key")
+  txHash                 String?  @map("tx_hash")
+  status                 String   @default("pending") // pending, approved, rejected, completed, failed, refunded
+  rejectionReason        String?  @map("rejection_reason")
+  createdAt              DateTime @default(now()) @map("created_at")
+  updatedAt              DateTime @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [userId], references: [id])
+  agent         Agent?            @relation(fields: [agentId], references: [id])
+  merchant      Merchant?         @relation(fields: [merchantId], references: [id])
+  endpoint      MerchantEndpoint? @relation(fields: [endpointId], references: [id])
+  ledgerEntries LedgerEntry[]
+  approvals     Approval[]
+
+  @@map("transactions")
+}
+
+model LedgerEntry {
+  id               String    @id @default(uuid())
+  transactionId    String?   @map("transaction_id")
+  userId           String    @map("user_id")
+  entryType        String    @map("entry_type") // charge, payment, credit, adjustment
+  amountUsdc       Float     @map("amount_usdc")
+  balanceAfterUsdc Float     @map("balance_after_usdc")
+  dueDate          DateTime? @map("due_date")
+  status           String    @default("pending") // pending, paid, overdue
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+  user        User         @relation(fields: [userId], references: [id])
+
+  @@map("ledger_entries")
+}
+
+model Repayment {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  amountUsdc Float    @map("amount_usdc")
+  currency   String   @default("USDC")
+  network    String   @default("base")
+  txHash     String?  @map("tx_hash")
+  method     String   @default("crypto") // crypto, card, bank
+  status     String   @default("pending") // pending, confirmed, failed
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("repayments")
+}
+
+model Approval {
+  id            String    @id @default(uuid())
+  transactionId String    @map("transaction_id")
+  userId        String    @map("user_id")
+  agentId       String?   @map("agent_id")
+  amountUsdc    Float     @map("amount_usdc")
+  reason        String?
+  status        String    @default("pending") // pending, approved, rejected, expired
+  expiresAt     DateTime? @map("expires_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  transaction Transaction @relation(fields: [transactionId], references: [id])
+  user        User        @relation(fields: [userId], references: [id])
+  agent       Agent?      @relation(fields: [agentId], references: [id])
+
+  @@map("approvals")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorType  String   @map("actor_type") // user, agent, system
+  actorId    String   @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  metadata   String?  // JSON string
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
